@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mood Switcher Pro</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background-color: #f4a7b9;
+      min-height: 100vh;
+      font-family: 'Nunito', sans-serif;
+      overflow-x: hidden;
+      position: relative;
+      transition: background 0.6s ease;
+    }
+
+    /* ── Floating petals ── */
+    .petal {
+      position: fixed;
+      width: 14px;
+      height: 20px;
+      background: #f7c5cf;
+      border-radius: 50% 0 50% 0;
+      opacity: 0.75;
+      animation: fall linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .petal:nth-child(odd)  { background: #f9d5dc; border-radius: 0 50% 0 50%; }
+    .petal:nth-child(3n)   { background: #e8899a; width: 10px; height: 16px; }
+    @keyframes fall {
+      0%   { transform: translateY(-60px) rotate(0deg);   opacity: 0.8; }
+      100% { transform: translateY(110vh) rotate(360deg); opacity: 0.2; }
+    }
+
+    /* ── Side branch decorations ── */
+    .branch-left, .branch-right {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 160px;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .branch-left  { left: 0; }
+    .branch-right { right: 0; }
+
+    /* ── WELCOME SCREEN ── */
+    #welcomeScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.5s ease;
+    }
+
+    /* ── Main content ── */
+    .page-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 180px 0;
+      min-height: 100vh;
+    }
+
+    /* ── Hero image frame ── */
+    .hero-frame {
+      width: min(640px, 90vw);
+      border: 4px solid #7a3b3b;
+      border-bottom: none;
+      position: relative;
+      background: #f5c8c8;
+      overflow: hidden;
+      image-rendering: pixelated;
+    }
+
+    .hero-scene {
+      width: 100%;
+      display: block;
+    }
+
+    /* ── Title ── */
+    .title-block {
+      text-align: center;
+      margin-top: 24px;
+    }
+    .title-block h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(18px, 2.8vw, 34px);
+      color: #f5e6c8;
+      text-shadow: 3px 3px 0 #c47a5a, -1px -1px 0 #c47a5a, 1px -1px 0 #c47a5a, -1px 1px 0 #c47a5a;
+      line-height: 1.6;
+      letter-spacing: 2px;
+    }
+    .subtitle {
+      margin-top: 14px;
+      font-size: clamp(13px, 1.4vw, 17px);
+      color: #5a2a2a;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Button ── */
+    .start-btn {
+      margin-top: 20px;
+      padding: 12px 40px;
+      background: #f5e6c8;
+      border: 2.5px solid #7a3b3b;
+      border-radius: 8px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: #5a2a2a;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.1s;
+      box-shadow: 3px 3px 0 #c47a5a;
+      user-select: none;
+    }
+    .start-btn:hover  { background: #ffe8b0; transform: translateY(-2px); box-shadow: 5px 5px 0 #c47a5a; }
+    .start-btn:active { transform: translateY(1px); box-shadow: 1px 1px 0 #c47a5a; }
+
+    /* ── Bottom flower border ── */
+    .flower-border {
+      width: 100%;
+      margin-top: auto;
+      padding-top: 30px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: nowrap;
+      overflow: hidden;
+      gap: 0;
+    }
+    .flower-border svg { flex-shrink: 0; }
+
+    /* ── Credit ── */
+    .credit {
+      text-align: center;
+      padding: 10px 0 20px;
+      font-size: 15px;
+      color: #5a2a2a;
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ── HIDDEN utility ── */
+    .hidden { display: none !important; }
+
+    /* ══════════════════════════════
+       MAIN APP SCREEN
+    ══════════════════════════════ */
+    #mainApp {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 40px 20px 60px;
+    }
+
+    #mainApp h2 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(13px, 2vw, 22px);
+      color: #f5e6c8;
+      text-shadow: 2px 2px 0 #c47a5a;
+      text-align: center;
+      margin-bottom: 28px;
+      line-height: 1.6;
+    }
+
+    /* Mood grid */
+    .mood-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      margin-bottom: 32px;
+      max-width: 560px;
+    }
+
+    .mood-btn {
+      padding: 10px 22px;
+      background: #f5e6c8;
+      border: 2.5px solid #7a3b3b;
+      border-radius: 8px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #5a2a2a;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #c47a5a;
+      transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+      user-select: none;
+    }
+    .mood-btn:hover  { background: #ffe8b0; transform: translateY(-2px); box-shadow: 5px 5px 0 #c47a5a; }
+    .mood-btn:active { transform: translateY(1px); box-shadow: 1px 1px 0 #c47a5a; }
+
+    /* Mood result card */
+    #moodCard {
+      background: rgba(255,255,255,0.25);
+      border: 2.5px solid #7a3b3b;
+      border-radius: 16px;
+      padding: 24px 32px;
+      text-align: center;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 4px 4px 0 #c47a5a;
+      transition: opacity 0.3s ease;
+    }
+
+    #moodImage {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid #7a3b3b;
+      margin-bottom: 14px;
+      display: none;          /* hidden until a mood is chosen */
+    }
+
+    #greeting {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(11px, 1.8vw, 15px);
+      line-height: 1.7;
+      margin-bottom: 10px;
+      color: #f5e6c8;
+    }
+
+    #adviceSection {
+      margin-top: 10px;
+    }
+
+    #adviceText {
+      font-size: 15px;
+      color: #5a2a2a;
+      font-weight: 600;
+      background: rgba(255,255,255,0.4);
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: inline-block;
+    }
+
+    #actionButtonContainer {
+      margin-top: 14px;
+    }
+    #actionButtonContainer .start-btn {
+      margin-top: 0;
+      font-size: 14px;
+      padding: 8px 22px;
+    }
+
+    /* Back button */
+    #backBtn {
+      margin-top: 24px;
+      font-size: 13px;
+      padding: 8px 20px;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Petals (always visible) ── -->
+<script>
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (6 + Math.random() * 8) + 's';
+    p.style.animationDelay   = (-Math.random() * 12) + 's';
+    p.style.transform = 'rotate(' + (Math.random()*360) + 'deg)';
+    p.style.opacity = String(0.5 + Math.random() * 0.5);
+    document.body.appendChild(p);
+  }
+</script>
+
+<!-- ── Left branch ── -->
+<div class="branch-left">
+  <svg viewBox="0 0 160 900" xmlns="http://www.w3.org/2000/svg" width="160" height="100%">
+    <path d="M30,0 Q60,120 40,250 Q20,380 55,500 Q80,600 50,750 Q30,830 60,900" stroke="#7a3b3b" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M48,180 Q90,160 130,130" stroke="#7a3b3b" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M52,320 Q100,300 148,290" stroke="#7a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M55,460 Q100,430 150,410" stroke="#7a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M50,620 Q85,590 130,570" stroke="#7a3b3b" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g transform="translate(130,128)"><circle r="9" fill="#f9d5dc"/><circle cx="0" cy="-12" r="5" fill="#f4a7b9"/><circle cx="11" cy="-4" r="5" fill="#f4a7b9"/><circle cx="7" cy="10" r="5" fill="#f4a7b9"/><circle cx="-7" cy="10" r="5" fill="#f4a7b9"/><circle cx="-11" cy="-4" r="5" fill="#f4a7b9"/><circle r="4" fill="#ffe0e8"/></g>
+    <g transform="translate(148,110)"><circle r="7" fill="#f9d5dc"/><circle cx="0" cy="-9" r="4" fill="#f4a7b9"/><circle cx="9" cy="-3" r="4" fill="#f4a7b9"/><circle cx="5" cy="8" r="4" fill="#f4a7b9"/><circle cx="-5" cy="8" r="4" fill="#f4a7b9"/><circle cx="-9" cy="-3" r="4" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+    <g transform="translate(148,288)"><circle r="9" fill="#f9d5dc"/><circle cx="0" cy="-12" r="5" fill="#f4a7b9"/><circle cx="11" cy="-4" r="5" fill="#f4a7b9"/><circle cx="7" cy="10" r="5" fill="#f4a7b9"/><circle cx="-7" cy="10" r="5" fill="#f4a7b9"/><circle cx="-11" cy="-4" r="5" fill="#f4a7b9"/><circle r="4" fill="#ffe0e8"/></g>
+    <g transform="translate(148,408)"><circle r="8" fill="#f9d5dc"/><circle cx="0" cy="-11" r="5" fill="#f4a7b9"/><circle cx="10" cy="-3" r="5" fill="#f4a7b9"/><circle cx="7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-10" cy="-3" r="5" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+    <g transform="translate(128,568)"><circle r="8" fill="#f9d5dc"/><circle cx="0" cy="-11" r="4" fill="#f4a7b9"/><circle cx="10" cy="-3" r="4" fill="#f4a7b9"/><circle cx="6" cy="9" r="4" fill="#f4a7b9"/><circle cx="-6" cy="9" r="4" fill="#f4a7b9"/><circle cx="-10" cy="-3" r="4" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+    <ellipse cx="80"  cy="200" rx="6" ry="9"  fill="#f9d5dc" transform="rotate(-30,80,200)"  opacity=".7"/>
+    <ellipse cx="110" cy="350" rx="5" ry="8"  fill="#f4a7b9" transform="rotate(20,110,350)"  opacity=".7"/>
+    <ellipse cx="70"  cy="480" rx="6" ry="10" fill="#f9d5dc" transform="rotate(-50,70,480)"  opacity=".6"/>
+    <ellipse cx="90"  cy="640" rx="5" ry="8"  fill="#e8899a" transform="rotate(40,90,640)"   opacity=".65"/>
+    <ellipse cx="40"  cy="720" rx="5" ry="8"  fill="#f9d5dc" transform="rotate(-15,40,720)"  opacity=".7"/>
+  </svg>
+</div>
+
+<!-- ── Right branch ── -->
+<div class="branch-right">
+  <svg viewBox="0 0 160 900" xmlns="http://www.w3.org/2000/svg" width="160" height="100%">
+    <path d="M130,0 Q100,120 120,250 Q140,380 105,500 Q80,600 110,750 Q130,830 100,900" stroke="#7a3b3b" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M112,180 Q70,160 30,130" stroke="#7a3b3b" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M108,320 Q60,300 12,290" stroke="#7a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M105,460 Q60,430 10,410" stroke="#7a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M110,620 Q75,590 30,570" stroke="#7a3b3b" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g transform="translate(30,128)"><circle r="9" fill="#f9d5dc"/><circle cx="0" cy="-12" r="5" fill="#f4a7b9"/><circle cx="11" cy="-4" r="5" fill="#f4a7b9"/><circle cx="7" cy="10" r="5" fill="#f4a7b9"/><circle cx="-7" cy="10" r="5" fill="#f4a7b9"/><circle cx="-11" cy="-4" r="5" fill="#f4a7b9"/><circle r="4" fill="#ffe0e8"/></g>
+    <g transform="translate(14,110)"><circle r="7" fill="#f9d5dc"/><circle cx="0" cy="-9" r="4" fill="#f4a7b9"/><circle cx="9" cy="-3" r="4" fill="#f4a7b9"/><circle cx="5" cy="8" r="4" fill="#f4a7b9"/><circle cx="-5" cy="8" r="4" fill="#f4a7b9"/><circle cx="-9" cy="-3" r="4" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+    <g transform="translate(12,288)"><circle r="9" fill="#f9d5dc"/><circle cx="0" cy="-12" r="5" fill="#f4a7b9"/><circle cx="11" cy="-4" r="5" fill="#f4a7b9"/><circle cx="7" cy="10" r="5" fill="#f4a7b9"/><circle cx="-7" cy="10" r="5" fill="#f4a7b9"/><circle cx="-11" cy="-4" r="5" fill="#f4a7b9"/><circle r="4" fill="#ffe0e8"/></g>
+    <g transform="translate(12,408)"><circle r="8" fill="#f9d5dc"/><circle cx="0" cy="-11" r="5" fill="#f4a7b9"/><circle cx="10" cy="-3" r="5" fill="#f4a7b9"/><circle cx="7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-10" cy="-3" r="5" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+    <g transform="translate(32,568)"><circle r="8" fill="#f9d5dc"/><circle cx="0" cy="-11" r="4" fill="#f4a7b9"/><circle cx="10" cy="-3" r="4" fill="#f4a7b9"/><circle cx="6" cy="9" r="4" fill="#f4a7b9"/><circle cx="-6" cy="9" r="4" fill="#f4a7b9"/><circle cx="-10" cy="-3" r="4" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+    <ellipse cx="80"  cy="200" rx="6" ry="9"  fill="#f9d5dc" transform="rotate(30,80,200)"   opacity=".7"/>
+    <ellipse cx="50"  cy="350" rx="5" ry="8"  fill="#f4a7b9" transform="rotate(-20,50,350)"  opacity=".7"/>
+    <ellipse cx="90"  cy="480" rx="6" ry="10" fill="#f9d5dc" transform="rotate(50,90,480)"   opacity=".6"/>
+    <ellipse cx="70"  cy="640" rx="5" ry="8"  fill="#e8899a" transform="rotate(-40,70,640)"  opacity=".65"/>
+    <ellipse cx="120" cy="720" rx="5" ry="8"  fill="#f9d5dc" transform="rotate(15,120,720)"  opacity=".7"/>
+  </svg>
+</div>
+
+<!-- ══════════════════════════════
+     WELCOME SCREEN
+══════════════════════════════ -->
+<div id="welcomeScreen">
+  <div class="page-wrap" style="padding:40px 180px 0;">
+
+    <div class="hero-frame">
+      <svg class="hero-scene" viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="moon" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8e8"/>
+            <stop offset="100%" stop-color="#f5d89a"/>
+          </radialGradient>
+        </defs>
+        <rect width="640" height="340" fill="#f5c0c8"/>
+        <circle cx="310" cy="120" r="90" fill="url(#moon)" opacity=".9"/>
+        <rect x="80" y="60" width="4" height="4" fill="#f9d5dc" opacity=".5"/>
+        <rect x="200" y="30" width="4" height="4" fill="#f9d5dc" opacity=".5"/>
+        <rect x="500" y="50" width="4" height="4" fill="#f9d5dc" opacity=".5"/>
+        <rect x="550" y="90" width="4" height="4" fill="#f9d5dc" opacity=".5"/>
+        <rect x="140" y="160" width="3" height="3" fill="#f9d5dc" opacity=".4"/>
+        <rect x="420" y="20" width="3" height="3" fill="#f9d5dc" opacity=".4"/>
+        <ellipse cx="100"  cy="80"  rx="7" ry="11" fill="#f9d5dc" transform="rotate(-40,100,80)"  opacity=".8"/>
+        <ellipse cx="160"  cy="50"  rx="6" ry="10" fill="#f4a7b9" transform="rotate(25,160,50)"   opacity=".75"/>
+        <ellipse cx="480"  cy="60"  rx="7" ry="11" fill="#f9d5dc" transform="rotate(-20,480,60)"  opacity=".8"/>
+        <ellipse cx="540"  cy="100" rx="6" ry="10" fill="#f4a7b9" transform="rotate(40,540,100)"  opacity=".7"/>
+        <ellipse cx="60"   cy="180" rx="5" ry="9"  fill="#e8899a" transform="rotate(15,60,180)"   opacity=".7"/>
+        <ellipse cx="580"  cy="200" rx="5" ry="9"  fill="#f9d5dc" transform="rotate(-30,580,200)" opacity=".7"/>
+        <ellipse cx="350"  cy="40"  rx="5" ry="8"  fill="#f4a7b9" transform="rotate(10,350,40)"   opacity=".65"/>
+        <path d="M0,320 Q80,260 150,200 Q200,160 180,80" stroke="#7a3b3b" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M150,200 Q130,170 100,150" stroke="#7a3b3b" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <g transform="translate(100,150)"><circle r="8" fill="#f9d5dc"/><circle cx="0" cy="-11" r="5" fill="#f4a7b9"/><circle cx="10" cy="-3" r="5" fill="#f4a7b9"/><circle cx="7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-10" cy="-3" r="5" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+        <g transform="translate(55,248)"><circle r="7" fill="#f9d5dc"/><circle cx="0" cy="-10" r="4" fill="#f4a7b9"/><circle cx="9" cy="-3" r="4" fill="#f4a7b9"/><circle cx="6" cy="8" r="4" fill="#f4a7b9"/><circle cx="-6" cy="8" r="4" fill="#f4a7b9"/><circle cx="-9" cy="-3" r="4" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+        <path d="M640,310 Q560,250 490,195 Q440,158 460,75" stroke="#7a3b3b" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M490,195 Q510,162 540,148" stroke="#7a3b3b" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <g transform="translate(540,148)"><circle r="8" fill="#f9d5dc"/><circle cx="0" cy="-11" r="5" fill="#f4a7b9"/><circle cx="10" cy="-3" r="5" fill="#f4a7b9"/><circle cx="7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-10" cy="-3" r="5" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+        <g transform="translate(585,242)"><circle r="7" fill="#f9d5dc"/><circle cx="0" cy="-10" r="4" fill="#f4a7b9"/><circle cx="9" cy="-3" r="4" fill="#f4a7b9"/><circle cx="6" cy="8" r="4" fill="#f4a7b9"/><circle cx="-6" cy="8" r="4" fill="#f4a7b9"/><circle cx="-9" cy="-3" r="4" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+        <path d="M0,340 Q160,300 320,280 Q480,260 640,340" stroke="#7a3b3b" stroke-width="20" fill="none" stroke-linecap="round"/>
+        <path d="M60,335 Q200,305 340,287 Q460,272 580,330" stroke="#5a2a2a" stroke-width="3" fill="none" opacity=".4"/>
+        <!-- CAT -->
+        <rect x="270" y="176" width="100" height="60" rx="10" fill="#e87f3a"/>
+        <rect x="278" y="180" width="8" height="45" rx="3" fill="#c45a1a" opacity=".7"/>
+        <rect x="292" y="183" width="6" height="42" rx="3" fill="#c45a1a" opacity=".6"/>
+        <rect x="330" y="183" width="6" height="42" rx="3" fill="#c45a1a" opacity=".6"/>
+        <rect x="344" y="180" width="8" height="45" rx="3" fill="#c45a1a" opacity=".7"/>
+        <ellipse cx="320" cy="220" rx="30" ry="18" fill="#f5e8d0"/>
+        <rect x="282" y="148" width="76" height="60" rx="18" fill="#e87f3a"/>
+        <polygon points="285,155 270,128 300,148" fill="#e87f3a"/>
+        <polygon points="355,155 370,128 340,148" fill="#e87f3a"/>
+        <polygon points="288,153 275,132 302,149" fill="#f4a0a0" opacity=".7"/>
+        <polygon points="352,153 365,132 338,149" fill="#f4a0a0" opacity=".7"/>
+        <path d="M298,176 Q305,170 312,176" stroke="#5a2a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M328,176 Q335,170 342,176" stroke="#5a2a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="320" cy="182" rx="4" ry="3" fill="#e88a8a"/>
+        <path d="M315,185 Q320,190 325,185" stroke="#5a2a2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <line x1="282" y1="182" x2="260" y2="178" stroke="#5a2a2a" stroke-width="1.5" opacity=".7"/>
+        <line x1="282" y1="186" x2="258" y2="186" stroke="#5a2a2a" stroke-width="1.5" opacity=".7"/>
+        <line x1="358" y1="182" x2="380" y2="178" stroke="#5a2a2a" stroke-width="1.5" opacity=".7"/>
+        <line x1="358" y1="186" x2="382" y2="186" stroke="#5a2a2a" stroke-width="1.5" opacity=".7"/>
+        <ellipse cx="296" cy="186" rx="9" ry="6" fill="#f4a0a0" opacity=".5"/>
+        <ellipse cx="344" cy="186" rx="9" ry="6" fill="#f4a0a0" opacity=".5"/>
+        <rect x="285" y="228" width="20" height="26" rx="8" fill="#e87f3a"/>
+        <rect x="335" y="228" width="20" height="26" rx="8" fill="#e87f3a"/>
+        <ellipse cx="295" cy="252" rx="9" ry="5" fill="#f5e8d0"/>
+        <ellipse cx="345" cy="252" rx="9" ry="5" fill="#f5e8d0"/>
+        <path d="M370,230 Q420,190 410,150 Q400,120 420,105" stroke="#e87f3a" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <path d="M370,230 Q420,190 410,150 Q400,120 420,105" stroke="#c45a1a" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5"/>
+      </svg>
+    </div>
+
+    <div class="title-block">
+      <h1>WELCOMING TO<br/>MOOD SWITCHER PRO</h1>
+      <p class="subtitle">Step into your own wellness journey.</p>
+      <!-- ✅ FIX 1: onclick added -->
+      <button class="start-btn" onclick="startApp()">Start</button>
+    </div>
+
+    <div class="flower-border">
+      <svg viewBox="0 0 800 60" xmlns="http://www.w3.org/2000/svg" width="100%" height="60" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <g id="pf"><circle r="8" fill="#f9d5dc"/><circle cx="0" cy="-11" r="5" fill="#f4a7b9"/><circle cx="10" cy="-3" r="5" fill="#f4a7b9"/><circle cx="7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-7" cy="9" r="5" fill="#f4a7b9"/><circle cx="-10" cy="-3" r="5" fill="#f4a7b9"/><circle r="3" fill="#ffe0e8"/></g>
+          <g id="pfs"><circle r="6" fill="#f9d5dc"/><circle cx="0" cy="-8" r="4" fill="#e8899a"/><circle cx="8" cy="-2" r="4" fill="#e8899a"/><circle cx="5" cy="7" r="4" fill="#e8899a"/><circle cx="-5" cy="7" r="4" fill="#e8899a"/><circle cx="-8" cy="-2" r="4" fill="#e8899a"/><circle r="2" fill="#ffe0e8"/></g>
+        </defs>
+        <path d="M0,35 Q400,20 800,35" stroke="#7a3b3b" stroke-width="5" fill="none"/>
+        <use href="#pf" transform="translate(25,28)"/><use href="#pfs" transform="translate(65,22)"/>
+        <use href="#pf" transform="translate(105,30)"/><use href="#pfs" transform="translate(145,24)"/>
+        <use href="#pf" transform="translate(185,29)"/><use href="#pfs" transform="translate(225,22)"/>
+        <use href="#pf" transform="translate(265,30)"/><use href="#pfs" transform="translate(305,24)"/>
+        <use href="#pf" transform="translate(345,28)"/><use href="#pfs" transform="translate(385,22)"/>
+        <use href="#pf" transform="translate(425,30)"/><use href="#pfs" transform="translate(465,24)"/>
+        <use href="#pf" transform="translate(505,28)"/><use href="#pfs" transform="translate(545,22)"/>
+        <use href="#pf" transform="translate(585,30)"/><use href="#pfs" transform="translate(625,24)"/>
+        <use href="#pf" transform="translate(665,28)"/><use href="#pfs" transform="translate(705,22)"/>
+        <use href="#pf" transform="translate(745,30)"/><use href="#pfs" transform="translate(785,24)"/>
+      </svg>
+    </div>
+
+  </div>
+  <div class="credit">By: nami_e_e 🌸</div>
+</div>
+
+<!-- ══════════════════════════════
+     MAIN APP SCREEN
+══════════════════════════════ -->
+<div id="mainApp" class="hidden">
+
+  <h2>HOW ARE YOU<br/>FEELING TODAY?</h2>
+
+  <div class="mood-grid">
+    <button class="mood-btn" onclick="changeMood('happy')">😊 Happy</button>
+    <button class="mood-btn" onclick="changeMood('sad')">😢 Sad</button>
+    <button class="mood-btn" onclick="changeMood('angry')">😤 Angry</button>
+    <button class="mood-btn" onclick="changeMood('annoyed')">😒 Annoyed</button>
+    <button class="mood-btn" onclick="changeMood('confused')">🌀 Confused</button>
+  </div>
+
+  <div id="moodCard">
+    <img id="moodImage" src="" alt="mood" />
+    <div id="greeting">Pick a mood above 🌸</div>
+    <div id="adviceSection" class="hidden">
+      <div id="adviceText"></div>
+      <div id="actionButtonContainer"></div>
+    </div>
+  </div>
+
+  <button class="start-btn" id="backBtn" onclick="goBack()">← Back</button>
+
+</div>
+
+<!-- Credit (always visible) -->
+<div class="credit" style="position:fixed;bottom:0;width:100%;background:rgba(244,167,185,0.6);backdrop-filter:blur(4px);z-index:10;">
+  By: nami_e_e 🌸
+</div>
+
+<script>
+  const moodAudio = new Audio();
+
+  // ✅ FIX 2: startApp now properly hides welcome and shows main app
+  function startApp() {
+    const welcome = document.getElementById('welcomeScreen');
+    welcome.style.opacity = '0';
+    welcome.style.pointerEvents = 'none';
+    setTimeout(() => {
+      welcome.classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+    }, 500);
+  }
+
+  function goBack() {
+    document.getElementById('mainApp').classList.add('hidden');
+    const welcome = document.getElementById('welcomeScreen');
+    welcome.classList.remove('hidden');
+    welcome.style.opacity = '1';
+    welcome.style.pointerEvents = '';
+    document.body.style.background = '#f4a7b9';
+  }
+
+  function changeMood(mood) {
+    const image       = document.getElementById('moodImage');
+    const greeting    = document.getElementById('greeting');
+    const adviceSection = document.getElementById('adviceSection');
+    const adviceText  = document.getElementById('adviceText');
+    const actionContainer = document.getElementById('actionButtonContainer');
+
+    const moods = {
+      happy: {
+        color: '#FFDE59',
+        img: 'happy-face.jpg',
+        text: 'Keep that energy up! ✨',
+        sound: 'happy-sound.mp3',
+        advice: 'You are glowing! Spread that joy today.'
+      },
+      sad: {
+        color: '#4facfe',
+        img: 'sad-face.jpg',
+        text: 'It is okay to feel blue... 🧊',
+        sound: 'sad-sound.mp3',
+        advice: 'Take a slow breath. This feeling will pass.',
+        action: { label: '🕹 Play Pacman', link: 'https://www.google.com/logos/2010/pacman10-i.html' }
+      },
+      angry: {
+        color: '#ff0844',
+        img: 'angry-face.jpg',
+        text: 'Take a deep breath... 😤',
+        sound: 'angry-sound.mp3',
+        advice: 'Let it out. You\'ve got this.',
+        action: { label: '🎮 De-stress Game', link: 'https://poki.com/en/g/block-pixels' }
+      },
+      annoyed: {
+        color: '#ff922b',
+        img: 'annoyed-face.jpg',
+        text: 'Ugh, everything is just... a lot. 😒',
+        sound: 'annoyed-sound.mp3',
+        advice: 'Step away for 5 minutes. You deserve a reset.',
+        action: { label: '🧩 Chill Puzzle', link: 'https://www.jigsawplanet.com/' }
+      },
+      confused: {
+        color: '#cc5de8',
+        img: 'confused-face.jpg',
+        text: 'Wait, what is going on? 🌀',
+        sound: 'confused-sound.mp3',
+        advice: 'Write it down — clarity comes when you slow down.',
+        action: { label: '🧠 Brain Teaser', link: 'https://www.lumosity.com/' }
+      }
+    };
+
+    if (!moods[mood]) return;
+
+    const m = moods[mood];
+
+    // Image
+    image.src = m.img;
+    image.style.display = 'block';
+
+    // Greeting
+    greeting.innerText = m.text;
+    greeting.style.color = m.color;
+
+    // Background
+    document.body.style.background =
+      `radial-gradient(circle at center, #1a0a0a 10%, ${m.color}88 160%)`;
+
+    // Advice
+    adviceSection.classList.remove('hidden');
+    adviceText.innerText = m.advice;
+
+    // Action button
+    actionContainer.innerHTML = '';
+    if (m.action) {
+      const btn = document.createElement('button');
+      btn.className = 'start-btn';
+      btn.style.fontSize = '14px';
+      btn.style.padding = '8px 20px';
+      btn.style.marginTop = '10px';
+      btn.innerText = m.action.label;
+      btn.onclick = () => window.open(m.action.link, '_blank');
+      actionContainer.appendChild(btn);
+    }
+
+    // Audio (silently fails if file missing)
+    try {
+      moodAudio.src = m.sound;
+      moodAudio.play().catch(() => {});
+    } catch(e) {}
+  }
+</script>
+
+</body>
+</html>
